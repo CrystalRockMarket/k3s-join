@@ -94,7 +94,7 @@ NAME="$(sanitize "$NODE_NAME")"
 
 if [ "$DRY_RUN" = "1" ]; then
   say "would mint an agent token on $SERVER_HOST for join:$NAME (ttl=$K3S_TOKEN_TTL)"
-  say "  k3s token create --ttl=$K3S_TOKEN_TTL --usages=agent --description=join:$NAME"
+  say "  k3s token create --ttl=$K3S_TOKEN_TTL --usages=agent --usages=authentication --description=join:$NAME"
   say "  tailnet key from ${TAILNET_KEY_FILE} (must exist and carry tag:k3s)"
   say "  code prefix ${CODE_PREFIX}, server ${SERVER_URL}"
   exit 0
@@ -109,12 +109,12 @@ chmod 600 "$TAILNET_KEY_FILE" 2>/dev/null || true
 say "minting an agent token on $SERVER_HOST (ttl=$K3S_TOKEN_TTL)"
 
 TOKEN="$(ssh "$SERVER_HOST" \
-  "sudo -n k3s token create --ttl='$K3S_TOKEN_TTL' --usages=agent --description='join:$NAME'" \
+  "sudo -n k3s token create --ttl='$K3S_TOKEN_TTL' --usages=agent --usages=authentication --description='join:$NAME'" \
   2>/dev/null | tr -d ' \n\r')"
 printf '%s' "$TOKEN" | grep -Eq '^[A-Za-z0-9+/=_-]{20,}::[A-Za-z0-9._:-]{8,}$' \
   || die "the control plane did not return a token; check SSH and sudo on $SERVER_HOST"
 
-payload="$(printf '{"v":1,"server":"%s","token":"%s","tailscale_key":"%s","node_name":"%s"}' \
+payload="$(printf '{"v":1,"server":"%s","token":"%s","tailscale_key":"%s","node_name":"%s","label":"kituwa.io/volunteer=true","taint":"kituwa.io/volunteer=true:NoSchedule"}' \
   "$SERVER_URL" "$TOKEN" "$TAILNET_KEY" "$NAME")"
 code="$CODE_PREFIX$(printf '%s' "$payload" | base64 -w0 | tr '+/' '-_' | tr -d '=')"
 
@@ -123,11 +123,11 @@ say "Join code for $NAME — hand this to that machine and nobody else:"
 say ""
 printf '%s\n' "$code"
 say ""
-say "They run (Linux):"
-say "  curl -fsSL https://k3s.kituwa.com/install.sh | sudo sh -s -- --code '$code'"
-say ""
-say "macOS:   curl -fsSL https://k3s.kituwa.com/install-macos.sh | sh -s -- --code '$code'"
-say "Windows: irm https://k3s.kituwa.com/install.ps1 | iex   # paste the code when asked"
+say "Desktop install commands:"
+say "Linux: curl -fsSL https://k3s.kituwa.com/linux -o kituwa-join.sh && KITUWA_JOIN_CODE='$code' bash kituwa-join.sh"
+say "Mac: curl -fsSL https://k3s.kituwa.com/mac -o kituwa-join.command && KITUWA_JOIN_CODE='$code' bash kituwa-join.command"
+say "Windows (elevated PowerShell):"
+printf '%s\n' "\$env:KITUWA_JOIN_CODE='$code'; try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop https://k3s.kituwa.com/windows -OutFile \"\$env:TEMP\\kituwa-join.cmd\"; & \"\$env:TEMP\\kituwa-join.cmd\" } finally { Remove-Item Env:KITUWA_JOIN_CODE }"
 say ""
 say "Revoke later with: ./tools/mint-join-code.sh --revoke '$NAME'"
 say "The code is a secret. Do not paste it into a public channel."

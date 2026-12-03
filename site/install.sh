@@ -8,7 +8,7 @@
 #   1. checks the machine really is a Linux host with systemd and enough room;
 #   2. joins the Tailscale tailnet with the key inside your join code, so the
 #      node is reachable by the cluster and by nothing else;
-#   3. writes /etc/rancher/k3s/config.yaml and its 0600 token file;
+#   3. writes /etc/kituwa/k3s.yaml and its 0600 token file;
 #   4. runs the official k3s installer (sha256-verified) in agent mode;
 #   5. waits for k3s-agent to be active and reports the node name.
 #
@@ -30,12 +30,12 @@ fi
 
 set -euo pipefail
 
-VERSION="1.1.0"
+VERSION="1.9.0"
 DEFAULT_K3S_VERSION="v1.36.5+k3s1"
 DEFAULT_SERVER="https://100.120.24.106:6443"
 KITUWA_TAG="tag:k3s"
-CONFIG_DIR="/etc/rancher/k3s"
-CONFIG_FILE="$CONFIG_DIR/config.yaml"
+CONFIG_DIR="/etc/kituwa"
+CONFIG_FILE="$CONFIG_DIR/k3s.yaml"
 TOKEN_FILE="$CONFIG_DIR/token"
 K3S_INSTALL_URL="https://get.k3s.io"
 MIN_MEM_MB=1900
@@ -69,7 +69,7 @@ banner() {
   fg256 27 '  ██║  ██╗██║   ██║   ╚██████╔╝╚███╔███╔╝██║  ██║'; printf '\n'
   fg256 21 '  ╚═╝  ╚═╝╚═╝   ╚═╝    ╚═════╝  ╚══╝╚══╝ ╚═╝  ╚═╝'; printf '\n'
   printf '\n'
-  printf '  %s%s\n' "${C_HEAD}C L U S T E R${C_RESET}" "${C_DIM}  ·  k3s worker, one command${C_RESET}"
+  printf '  %s%s\n' "${C_HEAD}KITUWA CLUSTER${C_RESET} ${C_OK}v${VERSION}${C_RESET}" "${C_DIM}  ·  k3s worker, one command${C_RESET}"
   [ "${DRY_RUN:-0}" = "1" ] && run_suffix="  ·  DRY RUN" || run_suffix=""
   printf '  %s\n' "${C_DIM}v${VERSION}  ·  ${host}  ·  $(uname -s)/${arch}${run_suffix}${C_RESET}"
   printf '  %s\n\n' "${C_DIM}───────────────────────────────────────────────${C_RESET}"
@@ -119,7 +119,18 @@ spinner_run() {
 }
 
 say()  { printf '%s\n' "$*"; }
-step() { printf '\n%s==>%s %s\n' "$C_HEAD" "$C_RESET" "$*"; }
+HIST=""
+step() {
+  if [ -t 1 ]; then
+    printf '\033[H\033[2J'
+    banner
+    if [ -n "$HIST" ]; then printf '%s' "$HIST"; fi
+  fi
+  printf '%s==>%s %s\n' "$C_HEAD" "$C_RESET" "$*"
+  HIST="${HIST}  ${C_OK}✔${C_RESET} ${*}\n"
+  # keep the header block to the last six completed steps
+  HIST="$(printf '%s' "$HIST" | tail -6)"
+}
 ok()   { printf '  %sok%s   %s\n' "$C_OK" "$C_RESET" "$*"; }
 warn() { printf '  %swarn%s %s\n' "$C_WARN" "$C_RESET" "$*" >&2; }
 die()  { printf '\n%serror%s %s\n' "$C_ERR" "$C_RESET" "$*" >&2; exit 1; }
@@ -129,9 +140,9 @@ usage() {
 k3s-join — join this machine to the Kituwa k3s cluster as a worker.
 
 Usage:
-  sudo sh install.sh --code k3s1.XXXX            # normal install
-  sudo sh install.sh --code-file /root/code.txt  # code from a 0600 file
-  sudo sh install.sh --uninstall                 # leave the cluster
+  sudo bash install.sh --code k3s1.XXXX            # normal install
+  sudo bash install.sh --code-file /root/code.txt  # code from a 0600 file
+  sudo bash install.sh --uninstall                 # leave the cluster
 
 Options:
   --code CODE            join code issued by the cluster owner
@@ -162,8 +173,8 @@ diagnose() {
     say "k3s: $(/usr/local/bin/k3s --version 2>/dev/null | head -1 || echo 'not installed')"
     say "service: $(systemctl is-active k3s-agent 2>/dev/null || echo unknown) / $(systemctl is-enabled k3s-agent 2>/dev/null || echo unknown)"
     say "--- config (token redacted)"
-    sed -e 's/^token:.*/token: <redacted>/' /etc/rancher/k3s/config.yaml 2>/dev/null || say "no config.yaml"
-    say "--- token: $(wc -c < /etc/rancher/k3s/token 2>/dev/null || echo 0) bytes, (content withheld)"
+    sed -e 's/^token:.*/token: <redacted>/' /etc/kituwa/k3s.yaml 2>/dev/null || say "no config.yaml"
+    say "--- token: $(wc -c < /etc/kituwa/token 2>/dev/null || echo 0) bytes, (content withheld)"
     say "--- tailscale: $(tailscale ip -4 2>/dev/null | head -1 || echo none)"
     say "--- api: $(curl -sk -o /dev/null -w '%{http_code}' -m 8 https://100.120.24.106:6443/version 2>/dev/null || echo unreachable)"
     say "--- last agent errors"
@@ -178,7 +189,7 @@ diagnose() {
 
   jar="$(mktemp)"
   tok="$(curl -sS -c "$jar" -m 15 https://k3s.kituwa.com/api/v1/forms/k3s-join/token 2>/dev/null \
-    | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
+    | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' || true)"
   if [ -z "$tok" ]; then
     say "  could not get a form token (no network to k3s.kituwa.com?)"
   else
@@ -211,7 +222,7 @@ diagnose() {
 # --------------------------------------------------------------- helpers ----
 need_root() {
   [ "$(id -u)" -eq 0 ] || die "run this with sudo, for example:
-  curl -fsSL https://k3s.kituwa.com/install.sh | sudo sh -s -- --code \"k3s1.…\""
+  curl -fsSL https://k3s.kituwa.com/install.sh | sudo bash -s -- --code \"k3s1.…\""
 }
 
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -240,7 +251,7 @@ sanitize_name() {
   printf '%s' "$1" \
     | tr '[:upper:]' '[:lower:]' \
     | sed -e 's/[^a-z0-9-]/-/g' -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' \
-    | cut -c1-63
+    | cut -c1-63 | sed 's/-$//'
 }
 
 # ----------------------------------------------------------- join code ------
@@ -271,18 +282,32 @@ decode_code() {
   esac
   payload="$(printf '%s' "$payload" | base64 -d 2>/dev/null)" \
     || die "join code is not valid base64 — copy it again"
-  CODE_JSON="$payload"
-  json_field() {
-    printf '%s' "$CODE_JSON" | sed -n "s/.*\"$1\":\"\\([^\"]*\\)\".*/\\1/p"
-  }
-  SERVER="${SERVER:-$(json_field server)}"
-  TOKEN="${TOKEN:-$(json_field token)}"
-  TAILNET_KEY="${TAILNET_KEY:-$(json_field tailscale_key)}"
-  node_hint="$(json_field node_name)"
-  TAINT="${TAINT:-$(json_field taint)}"
-  LABEL="${LABEL:-$(json_field label)}"
-  ROLE="${ROLE:-$(json_field role)}"
-  RENEW="${RENEW:-$(json_field renew)}"
+  have python3 || die "Python 3 is required to read the join code."
+  local fields
+  fields="$(printf '%s' "$payload" | python3 -c '
+import json, sys
+try:
+    obj = json.load(sys.stdin)
+    for key in ("server", "token", "tailscale_key", "node_name", "taint", "label", "role", "renew"):
+        value = obj.get(key)
+        if value is None: value = ""
+        if not isinstance(value, str) or any(ord(ch) < 32 for ch in value):
+            raise ValueError()
+        print(value)
+    print("end")
+except (ValueError, AttributeError):
+    sys.exit(1)
+')" || die "invalid join code fields"
+  local -a values
+  mapfile -t values <<< "$fields"
+  SERVER="${SERVER:-${values[0]}}"
+  TOKEN="${TOKEN:-${values[1]}}"
+  TAILNET_KEY="${TAILNET_KEY:-${values[2]}}"
+  node_hint="${values[3]}"
+  TAINT="${TAINT:-${values[4]}}"
+  LABEL="${LABEL:-${values[5]}}"
+  ROLE="${ROLE:-${values[6]}}"
+  RENEW="${RENEW:-${values[7]}}"
   if [ -z "$NODE_NAME" ] && [ -n "$node_hint" ]; then NODE_NAME="$node_hint"; fi
 }
 
@@ -322,7 +347,7 @@ preflight() {
 
   local mem_mb disk_mb arch
   mem_mb="$(awk '/MemTotal/ {printf "%d", $2/1024}' /proc/meminfo)"
-  disk_mb="$(df -Pm /var 2>/dev/null | awk 'NR==2 {print $4}')"
+  disk_mb="$(df -P -B1M /var 2>/dev/null | awk 'NR==2 {print $4}' || true)"
   arch="$(uname -m)"
   [ "$mem_mb" -ge "$MIN_MEM_MB" ] || die "only ${mem_mb} MB of RAM; ${MIN_MEM_MB} MB is the minimum for a worker"
   [ "${disk_mb:-0}" -ge "$MIN_DISK_MB" ] || die "only ${disk_mb:-0} MB free on /var; ${MIN_DISK_MB} MB is the minimum"
@@ -449,18 +474,17 @@ renew_join_code() {
   # Ask the intake for a fresh token using the ticket inside the code. One
   # automatic step: the person never sees the form again.
   [ -n "$RENEW" ] || return 1
-  local reply code_payload new_token
-  reply="$(curl -sS -m 20 -X POST https://k3s.kituwa.com/api/v1/enroll/renew \
+  local reply code_payload new_token body
+  body="$(printf '%s' "$RENEW" | python3 -c 'import json,sys; print(json.dumps({"renew":sys.stdin.read()}))')" || return 1
+  reply="$(curl -fsS -m 20 -X POST https://k3s.kituwa.com/api/v1/enroll/renew \
     -H 'Content-Type: application/json' \
-    --data "$(printf '{"renew":"%s"}' "$RENEW")" 2>/dev/null)" || return 1
-  case "$reply" in *'"ok":true'*) ;; *) return 1 ;; esac
-  code_payload="${reply#*\"code\":\"}"
-  code_payload="${code_payload%%\"*}"
-  [ -n "$code_payload" ] || return 1
+    --data "$body" 2>/dev/null)" || return 1
+  code_payload="$(printf '%s' "$reply" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["code"] if d.get("ok") else "")')" || return 1
+  [[ "$code_payload" == k3s1.* ]] || return 1
   TOKEN=""
   decode_code "$code_payload"
   new_token="$TOKEN"
-  [ -n "$new_token" ] || return 1
+  [[ "$new_token" =~ ^[A-Za-z0-9+/=_-]{20,}::[A-Za-z0-9._:-]{8,}$ ]] || return 1
   umask 077
   printf '%s\n' "$new_token" > "$TOKEN_FILE"
   chmod 0600 "$TOKEN_FILE"
@@ -472,29 +496,8 @@ install_k3s() {
   if [ -x /usr/local/bin/k3s ] && [ -f /etc/systemd/system/k3s-agent.service ]; then
     step "k3s is already installed on this machine"
     ok "keeping the binary; only the join settings change"
-    # A failed earlier attempt leaves the agent retrying with a dead token, and
-    # the unit has TimeoutStartSec=0, so a plain `systemctl restart` blocks for
-    # ever. Stop it with a bound, clear the stale client credentials, start it
-    # without waiting, and let the normal wait loop report progress.
-    run timeout 30 systemctl stop k3s-agent || true
-    run systemctl reset-failed k3s-agent || true
-    if [ -d /var/lib/rancher/k3s/agent ]; then
-      # Keep the node password: the server already knows it. Deleting it makes
-      # the agent look like a duplicate hostname and it never joins.
-      if [ -f /var/lib/rancher/k3s/agent/node-password.txt ]; then
-        read -r NODE_PW < /var/lib/rancher/k3s/agent/node-password.txt || true
-      fi
-      say "  clearing the agent credentials left by the earlier attempt"
-      run rm -rf /var/lib/rancher/k3s/agent
-      if [ -n "${NODE_PW:-}" ]; then
-        run install -d -m 0700 /var/lib/rancher/k3s/agent
-        if [ "$DRY_RUN" != "1" ]; then
-          printf '%s' "$NODE_PW" > /var/lib/rancher/k3s/agent/node-password.txt
-          chmod 0600 /var/lib/rancher/k3s/agent/node-password.txt
-        fi
-      fi
-    fi
-    run systemctl start --no-block k3s-agent || true
+    run systemctl enable k3s-agent
+    run systemctl restart --no-block k3s-agent
     return 0
   fi
   step "installing k3s $K3S_VERSION (official installer, sha256-verified)"
@@ -502,7 +505,7 @@ install_k3s() {
   tmp="$(mktemp -d)"
   if [ "$DRY_RUN" = "1" ]; then
     # Show the real animation so a demo looks like the real thing.
-    say "  (dry run) would download k3s $K3S_VERSION with a live byte counter"
+    say "  (dry run) would download the pinned k3s release via its official installer"
     spinner_start "downloading and verifying k3s $K3S_VERSION (dry run)"
     sleep 2
     spinner_stop 0
@@ -512,124 +515,154 @@ install_k3s() {
   fi
   curl -fsSL "$K3S_INSTALL_URL" -o "$tmp/install.sh" || die "could not download the k3s installer"
 
-  # Download the binary ourselves so the person sees real byte progress instead
-  # of a silent spinner for 70 MB. The official installer then skips its own
-  # download and uses the verified file. If anything here fails we fall back to
-  # the normal path, so this can only add feedback, never remove the install.
-  local arch_suffix="" rel_url sum_url got want
-  case "$(uname -m)" in
-    aarch64|arm64) arch_suffix="-arm64" ;;
-    armv7l)        arch_suffix="-armhf" ;;
-  esac
-  rel_url="https://github.com/k3s-io/k3s/releases/download/$(printf '%s' "$K3S_VERSION" | sed 's/+/%2B/')/k3s${arch_suffix}"
-  sum_url="https://github.com/k3s-io/k3s/releases/download/$(printf '%s' "$K3S_VERSION" | sed 's/+/%2B/')/sha256sum-$( [ "$arch_suffix" = "-arm64" ] && echo arm64 || { [ "$arch_suffix" = "-armhf" ] && echo arm || echo amd64; } ).txt"
-
-  if curl -fL --progress-bar --retry 3 --retry-delay 2 -o "$tmp/k3s.bin" "$rel_url"; then
-    if curl -fsSL -o "$tmp/sums" "$sum_url" 2>/dev/null; then
-      want="$(awk '/ k3s$/ {print $1}' "$tmp/sums" | head -1)"
-      got="$(sha256sum "$tmp/k3s.bin" | awk '{print $1}')"
-      if [ -z "$want" ] || [ "$want" != "$got" ]; then
-        warn "checksum mismatch on the downloaded binary; letting the official installer fetch it"
-        rm -f "$tmp/k3s.bin"
-      else
-        install -m 0755 "$tmp/k3s.bin" /usr/local/bin/k3s
-        ok "downloaded and verified ($(du -h "$tmp/k3s.bin" | cut -f1))"
-        spinner_start "installing the systemd service"
-        rc=0
-        INSTALL_K3S_SKIP_DOWNLOAD=true \
-        INSTALL_K3S_BIN_DIR=/usr/local/bin \
-        INSTALL_K3S_VERSION="$K3S_VERSION" \
-        INSTALL_K3S_EXEC="agent" \
-        INSTALL_K3S_SYMLINK="skip" \
-          sh "$tmp/install.sh" || rc=$?
-        spinner_stop "$rc"
-        rm -rf "$tmp"
-        [ "$rc" = "0" ] || die "the k3s installer failed; see the output above"
-        ok "k3s agent installed as a systemd service"
-        return 0
-      fi
-    else
-      say "  (no checksum file available; using the official installer's own verification)"
-    fi
-  else
-    warn "direct download failed; using the official installer instead"
-  fi
-
   spinner_start "downloading and verifying k3s $K3S_VERSION (about 70 MB)"
   rc=0
+  INSTALL_K3S_SKIP_START=true \
   INSTALL_K3S_VERSION="$K3S_VERSION" \
-  INSTALL_K3S_EXEC="agent" \
+  INSTALL_K3S_EXEC="agent --config /etc/kituwa/k3s.yaml" \
   INSTALL_K3S_SYMLINK="skip" \
     sh "$tmp/install.sh" || rc=$?
   spinner_stop "$rc"
   rm -rf "$tmp"
   [ "$rc" = "0" ] || die "the k3s installer failed; see the output above"
-  ok "k3s agent installed as a systemd service"
+  systemctl enable k3s-agent || die "could not enable k3s-agent"
+  systemctl start --no-block k3s-agent || die "could not start k3s-agent"
+}
+
+node_ready() {
+  systemctl is-active --quiet k3s-agent || return 1
+  local status
+  status="$(k3s kubectl --kubeconfig /var/lib/rancher/k3s/agent/kubelet.kubeconfig \
+    --request-timeout=4s get node "$NODE_NAME" \
+    -o 'jsonpath={.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)" || return 1
+  [[ "$status" == True ]]
 }
 
 wait_for_agent() {
-  step "starting the agent"
-  if [ "$DRY_RUN" = "1" ]; then
-    spinner_start "waiting for the service (dry run)"
-    sleep 3
-    spinner_stop 0
-    return 0
-  fi
-
-  spinner_start "waiting for k3s-agent.service"
-
-  local waited=0
-  while [ "$waited" -lt 240 ]; do
-    if systemctl is-active --quiet k3s-agent && ! systemctl is-failed --quiet k3s-agent 2>/dev/null \
-       && [ -f /var/lib/rancher/k3s/agent/client-ca.crt ]; then
+  [[ "$DRY_RUN" != 1 ]] || return 0
+  local deadline=$((SECONDS + 240)) since
+  since="$(date --iso-8601=seconds)"
+  spinner_start "waiting for $NODE_NAME to register and become Ready"
+  while (( SECONDS < deadline )); do
+    if node_ready; then
       spinner_stop 0
-      ok "k3s-agent is running"
-      break
+      ok "the cluster reports $NODE_NAME Ready"
+      return 0
     fi
-    # A dead token fails fast; do not sit here pretending.
-    if [ $((waited % 15)) -eq 0 ] && [ "$waited" -gt 0 ]; then
-      if [ "$(journalctl -u k3s-agent --since '-2 min' --no-pager 2>/dev/null | grep -ciE 'invalid bearer token|not authorized|node password rejected|already exists|certificate is not yet valid')" -ge 2 ]; then
-        if [ "$RENEWED" = "0" ]; then
-          RENEWED=1
-          spinner_stop 1
-          step "the cluster rejected the code — renewing it automatically"
-          if renew_join_code; then
-            ok "new token written; restarting the agent"
-            systemctl start --no-block k3s-agent 2>/dev/null || true
-            spinner_start "waiting for k3s-agent.service"
-            waited=0
-            continue
-          fi
-          warn "the code could not be renewed automatically"
-        else
-          spinner_stop 1
-        fi
-        say ""
-        warn "sending the failure to Kituwa automatically…"
-        diagnose || true
-        die "the cluster rejected this machine's token (401 Not authorized).
-The state was uploaded for me to read — you do not need to copy anything."
-      fi
+    if [[ "$RENEWED" == 0 && -n "$RENEW" ]] && \
+       journalctl -u k3s-agent --since "$since" --no-pager 2>/dev/null | grep -Ei 'invalid bearer token|not authorized' >/dev/null; then
+      RENEWED=1
+      if renew_join_code; then systemctl restart --no-block k3s-agent || break; fi
     fi
-    sleep 1
-    waited=$((waited + 1))
+    sleep 2
   done
+  spinner_stop 1
+  die "The cluster has not confirmed $NODE_NAME Ready. Check journalctl -u k3s-agent and rerun the launcher."
+}
 
-  if ! systemctl is-active --quiet k3s-agent; then
-    spinner_stop 1
-    journalctl -u k3s-agent -n 25 --no-pager >&2 || true
-    say ""
-    warn "sending the failure to Kituwa automatically…"
-    diagnose || true
-    die "k3s-agent is not running. The last 25 log lines are above."
+# ---------------------------------------------------------------- end screen ---
+# Stays open after a successful join. Shows the state, a countdown to when the
+# machine counts as idle, and lets the person start now or change the rule.
+KITUWA_CONF=/etc/kituwa/idle.conf
+idle_minutes() {
+  if [ -r "$KITUWA_CONF" ]; then
+    sed -n 's/^IDLE_MINUTES=//p' "$KITUWA_CONF" 2>/dev/null | head -1
   fi
-  say ""
-  if [ "$(systemctl is-enabled k3s-agent 2>/dev/null)" = "enabled" ]; then
-    ok "the agent is up and enabled for every boot"
-  else
-    warn "the agent is running but not enabled at boot; fixing that now"
-    systemctl enable k3s-agent >/dev/null 2>&1 || warn "could not enable it — run: sudo systemctl enable k3s-agent"
-  fi
+}
+is_busy() {
+  # "Idle" = nobody logged in at a seat for the last N minutes and load below
+  # 60 % of the cores. The load check is instant; the login check is the timer.
+  local cores load limit seats
+  cores=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
+  load=$(awk '{print $1}' /proc/loadavg 2>/dev/null || echo 0)
+  limit=$(awk -v c="$cores" 'BEGIN{printf "%.2f", c*0.6}')
+  seats=$(loginctl list-sessions --no-legend 2>/dev/null | awk '$3=="seat"{c++} END{print c+0}')
+  awk -v l="$load" -v t="$limit" 'BEGIN{exit !(l>=t)}' && return 0
+  [ "${seats:-0}" -gt 0 ] && return 0
+  return 1
+}
+
+end_screen() {
+  { exec 3</dev/tty; } 2>/dev/null || return 0
+  [ -t 1 ] || return 0
+  local mins need quiet stuck points node key forced
+  node="${NODE_NAME:-$(hostname -s)}"
+  mins="$(idle_minutes || true)"; mins="${mins:-5}"
+  need=$((mins * 60)); quiet=0; stuck=0; note=""
+
+  # Draw the frame once, then overwrite it in place. Erasing the screen on every
+  # tick is what made the whole window blink.
+  printf '\033[2J\033[H\033[?25l'
+  trap 'printf "\033[?25h"; on_exit_report' EXIT
+
+  while :; do
+    set +e
+    cores=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
+    load=$(awk '{print $1}' /proc/loadavg 2>/dev/null || echo 0)
+    limit=$(awk -v c="$cores" 'BEGIN{printf "%.2f", c*0.6}')
+    if awk -v l="$load" -v t="$limit" 'BEGIN{exit !(l>=t)}'; then
+      quiet=0; stuck=$((stuck + 2))
+    else
+      quiet=$((quiet + 2)); stuck=0
+    fi
+    [ -f /run/kituwa-force-active ] && quiet="$need"
+
+    points="$(curl -sS -m 3 https://k3s.kituwa.com/points/live.json 2>/dev/null \
+      | sed -n "s/.*\"node\":\"$node\",[^}]*\"points\":\([0-9.]*\).*/\1/p" | head -1 || true)"
+    forced=""
+    if [ -f /run/kituwa-force-active ]; then
+      forced="$(date -d "@$(( $(stat -c %Y /run/kituwa-force-active 2>/dev/null || date +%s) + 1800 ))" +%H:%M 2>/dev/null)"
+    fi
+
+    printf '\033[H'
+    printf '  %s%s\033[0m  %-56s\033[K\n' "$C_HEAD" "KITUWA CLUSTER v$VERSION" ""
+    printf '  Connected. %s is a worker. It keeps working without this window.\033[K\n\n' "$node"
+    printf '  points earned      %-8s\033[K\n' "${points:-0}"
+    printf '  load now           %-6s (idle below %s)\033[K\n' "$load" "$limit"
+    printf '  idle rule          quiet for %s minute(s)\033[K\n' "$mins"
+    if [ -n "$forced" ]; then printf '  start now          forced until %s\033[K\n' "$forced"; fi
+    printf '\n'
+    if [ -n "$forced" ]; then
+      printf '  %sWORKING NOW%s  you forced it; the cluster may schedule work here.\033[K\n' "$C_OK" "$C_RESET"
+    elif [ "$quiet" -ge "$need" ]; then
+      printf '  %sAVAILABLE%s  the cluster may schedule work here now.\033[K\n' "$C_OK" "$C_RESET"
+    elif [ "$stuck" -ge 900 ]; then
+      printf '  %sNOT GOING IDLE%s  busy for %s minutes; close what is running.\033[K\n' "$C_ERR" "$C_RESET" "$((stuck / 60))"
+    else
+      printf '  %sBUSY%s  work starts after %s more quiet minute(s).\033[K\n' "$C_WARN" "$C_RESET" "$(( (need - quiet + 59) / 60 ))"
+    fi
+    [ -n "$note" ] && printf '  %s%s%s\033[K\n' "$C_OK" "$note" "$C_RESET" || printf '\033[K\n'
+    printf '  [s] start now   [a] adjust idle rule   [q] close this panel only\033[K\n'
+    printf '  This window is just a status view - closing it never stops the worker.\033[K\n'
+    printf '  To stop the worker: sudo systemctl stop k3s-agent && sudo systemctl disable k3s-agent\033[K\n'
+    printf '  -> \033[K'
+
+    if IFS= read -r -t 2 -n 1 -u 3 key; then
+      case "$key" in
+        s|S) if touch /run/kituwa-force-active 2>/dev/null; then
+               note="Started now: forced until $(date -d @$(( $(date +%s) + 1800 )) +%H:%M)"
+             else
+               note="Could not force it — this needs sudo."
+             fi
+             sleep 1 ;;
+        a|A) printf '\r  Minutes of quiet before idle [%s]: \033[K' "$mins"
+             if IFS= read -r -t 20 -u 3 ans && [ -n "${ans:-}" ]; then
+               case "$ans" in *[!0-9]*) ;;
+                 *) mins="$ans"; need=$((mins * 60))
+                    install -d -m 0755 /etc/kituwa 2>/dev/null || true
+                    printf 'IDLE_MINUTES=%s\n' "$mins" > /etc/kituwa/idle.conf 2>/dev/null || true
+                    note="Idle rule set to $mins minute(s)." ;;
+               esac
+             fi ;;
+        q|Q) break ;;
+      esac
+    fi
+    set -e
+  done
+  set -e
+  printf '\033[?25h\n'
+  printf '  Panel closed. The worker is still running: it starts on boot and survives this.\n'
+  printf '  To stop the worker: sudo systemctl stop k3s-agent && sudo systemctl disable k3s-agent\n\n'
 }
 
 # ------------------------------------------------------------ uninstall -----
@@ -673,15 +706,15 @@ summary() {
   say "   server    ${SERVER%/}"
   say "   version   $K3S_VERSION"
   say ""
-  say " ${C_OK}${C_HEAD}Connected.${C_RESET} It runs as a service: it starts on boot and keeps"
-  say " running after you close this window. Turning the PC off is fine."
-  say ""
+
   say ""
   say " Leave whenever you want, no questions asked:"
   say "   curl -fsSL https://k3s.kituwa.com/install.sh | sudo bash -s -- --uninstall --remove-tailscale"
   printf '%s────────────────────────────────────────────────────────%s\n' "$C_DIM" "$C_RESET"
   say ""
   say "Thank you for donating compute. You can see the cluster at https://k3s.kituwa.com"
+  say ""
+  end_screen || true
 }
 
 # ----------------------------------------------------------------- main -----
@@ -733,20 +766,6 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# Every failure sends its state to the Kituwa inbox, so the script improves from
-# real runs instead of guesses. Dry runs and --diagnose itself are excluded.
-DIAG_RAN=0
-on_exit_report() {
-  rc=$?
-  if [ "$rc" -ne 0 ] && [ "$DRY_RUN" != "1" ] && [ "$DIAG_RAN" = "0" ] && [ "$DO_DIAGNOSE" = "0" ]; then
-    DIAG_RAN=1
-    say ""
-    warn "sending the failure detail to Kituwa automatically…"
-    diagnose || true
-  fi
-}
-trap on_exit_report EXIT
-
 if [ "$DO_DIAGNOSE" = "1" ]; then
   banner
   diagnose
@@ -770,7 +789,7 @@ if [ "$DO_RESET" = "1" ]; then
   step "resetting the k3s agent on this machine"
   run timeout 30 systemctl stop k3s-agent 2>/dev/null || true
   if [ -x /usr/local/bin/k3s-agent-uninstall.sh ]; then run /usr/local/bin/k3s-agent-uninstall.sh || true; fi
-  run rm -rf /var/lib/rancher/k3s /etc/rancher/k3s
+  run rm -rf /var/lib/rancher/k3s /etc/kituwa
   ok "clean slate"
 fi
 

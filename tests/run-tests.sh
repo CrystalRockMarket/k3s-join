@@ -130,7 +130,9 @@ if [ -f site/index.html ]; then
   expect "page has an og image" grep -q "og:image" site/index.html
   expect "nginx retires the old pages" grep -q "return 410" deploy/k3s-kituwa.conf
   expect "sitemap is one page" bash -c '[ "$(grep -c "<url>" site/sitemap.xml)" = "3" ]'
-  expect "page self-hosts fonts" grep -q "/fonts/inter.woff2" site/home.css
+  expect "page self-hosts fonts" grep -q "fonts/inter.woff2" site/home.css
+  expect "CSP pins fonts to self" grep -q "font-src 'self'" deploy/security-headers.conf
+  expect "font licence is recorded" test -f site/fonts/OFL.txt
   expect "page has a dark theme" grep -q "prefers-color-scheme: dark" site/home.css
   expect "bar is the first body element" bash -c "grep -A1 '<body>' site/index.html | grep -q '<kituwa-network'"
   expect "terms has no money copy" bash -c '! grep -qiE "premium|\$[0-9]|one point|earn programme|treasures" site/terms/index.html'
