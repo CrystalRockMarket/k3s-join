@@ -72,7 +72,7 @@ kituwa-network{display:block}
 .legal{padding-block:clamp(28px,5vh,56px) clamp(44px,7vw,80px)}
 .legal h1{font:600 clamp(28px,4vw,42px)/1.1 var(--display);letter-spacing:-.02em;margin:0 0 8px}
 .legal h2{font:600 clamp(20px,2.6vw,26px)/1.15 var(--display);margin:32px 0 10px}
-.legal p,.legal li{color:var(--mute);font-size:16px;line-height:1.6}
+.legal p,.legal li{color:var(--mute);font-size:16px;line-height:1.6;max-width:65ch}
 .legal ul{padding-left:1.2em;margin:10px 0}
 .legal a{color:var(--acc)}
 .legal .lede{font-size:18px;max-width:56ch}

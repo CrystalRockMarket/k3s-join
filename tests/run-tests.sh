@@ -134,6 +134,7 @@ if [ -f site/index.html ]; then
   expect "page has a dark theme" grep -q "prefers-color-scheme: dark" site/home.css
   expect "bar is the first body element" bash -c "grep -A1 '<body>' site/index.html | grep -q '<kituwa-network'"
   expect "terms has no money copy" bash -c '! grep -qiE "premium|\$[0-9]|one point|earn programme|treasures" site/terms/index.html'
+  expect "privacy has no money copy" bash -c '! grep -qiE "premium|\$[0-9]|one point|earn programme|treasures|points buy" site/privacy/index.html'
   expect "terms has no old nav" bash -c '! grep -q "top-nav" site/terms/index.html'
   expect "privacy has no old nav" bash -c '! grep -q "top-nav" site/privacy/index.html'
   expect "join form exists" test -f site/join/index.html
