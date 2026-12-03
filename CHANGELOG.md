@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.2.0 — 2026-12-02
+
+One-page contribution site.
+
+- The public site is a single page: logo-only header, the contribution message, the egg rate and the install commands.
+- Points and dollars are replaced by eggs; 1 egg ≈ a fully dedicated 16-core PC like trinity for a day.
+- The Kituwa Network bar is the first element; CSS, JS and fonts are same-origin under the site's CSP.
+- The old Cluster, Points, Earn, Mine, MCP, API, Join, Verify and Watchdog pages return 410; the sitemap lists only the page and the legal pages.
+
+## 1.1.1 — 2026-11-27
+
+Network sign-in is shared with the Earn pages.
+
+- The Earn UI now bootstraps its local session from the network `kwa_session`
+  cookie, verified server-side against `auth.kituwa.com/session`; a member who
+  signed in with Google or a passkey no longer sees a second "Sign in".
+- `verify_broker_session` accepts the broker's Pocket ID `sub` (it is no longer
+  assumed to be `sha256(email)[:24]`).
+- Signing out of Earn clears the `.kituwa.com` network cookie as well as the
+  local `__Host-k3s_session` cookie.
+- Tests: 24 Earn tests pass, including the new network-session bootstrap,
+  Pocket ID `sub` acceptance and logout checks.
+
 ## 1.1.0 — 2026-11-24
 
 Earn programme, Premium and the free API.

@@ -1,373 +1,96 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-accent="blue">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>k3s-join — donate compute to the Kituwa cluster</title>
-<meta name="description" content="One command turns a spare Linux box, Mac or Windows PC into a worker node on the Kituwa k3s cluster. Open source, MIT, reversible in one command. No signup and no code: the installer gets a one-use key itself.">
+<title>Contribute to Kituwa — k3s.kituwa.com</title>
+<meta name="description" content="Do you appreciate Kituwa and want to contribute? Donate idle compute to the Kituwa cluster. We can't legally pay you for it, but contributors can earn eggs, PFP icons and animated pets.">
 <link rel="canonical" href="https://k3s.kituwa.com/">
-<meta property="og:title" content="k3s-join — donate compute to the Kituwa cluster">
-<meta property="og:description" content="Turn an idle machine into a worker node for the Kituwa cluster. One command, open source, leave whenever you want.">
 <meta property="og:type" content="website">
+<meta property="og:title" content="Contribute to Kituwa">
+<meta property="og:description" content="Donate idle compute to the Kituwa cluster. We can't legally pay you for it, but contributors can earn eggs, PFP icons and animated pets.">
 <meta property="og:url" content="https://k3s.kituwa.com/">
 <meta property="og:image" content="https://k3s.kituwa.com/og-image.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="k3s-join — give an idle machine a job worth doing">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://k3s.kituwa.com/og-image.png">
-<meta name="theme-color" content="#0d0f12">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0d10">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/home.css">
+<link rel="stylesheet" href="/kituwa-network/v5/network.css">
 <script defer src="/analytics.js"></script>
-<script defer src="https://analytics.shopdigital.art/matomo.js"></script>
-<script defer data-domain="k3s.kituwa.com" src="https://plausible.kituwa.com/js/script.js"></script>
 </head>
 <body>
-<a class="skip" href="#install">Skip to install</a>
+<kituwa-network data-site="site-k3s">
+  <a href="https://hub.kituwa.com/network/">Kituwa Network · Our other sites</a>
+</kituwa-network>
+<script type="module" defer src="/kituwa-network/v5/network.js"></script>
 
-<header class="top">
+<header class="top wrap">
   <a class="brand" href="/">
     <span class="brand-mark" aria-hidden="true"></span>
     <span>k3s<span class="dim">.kituwa.com</span></span>
   </a>
-  <nav class="top-nav">
-    <a href="#install">Install</a>
-    <a href="/cluster/">Cluster</a>
-    <a href="/earn/">Earn</a>
-    <a href="#how">How it works</a>
-    <a href="/points/">Points</a>
-    <a href="#tiers">Tiers</a>
-    <a href="#trust">Trust</a>
-        <a href="/mcp/">MCP</a>
-    <a class="ghost" href="https://github.com/CrystalRockMarket/k3s-join" rel="noopener">GitHub</a>
-  </nav>
 </header>
 
 <main>
-  <section class="hero">
-    <p class="eyebrow">Kituwa cluster · worker nodes</p>
-    <h1>Give an idle machine<br>a job worth doing.</h1>
-    <p class="lede">
-      <strong>k3s-join</strong> turns a spare Linux box, a Mac or a Windows PC into a
-      worker node on the Kituwa cluster. One command installs it, one command
-      removes it, and none of your files go with it.
-    </p>
-    <div class="hero-actions">
-      <a class="btn join-cta" href="/join/">Join Now</a>
-    </div>
-    <dl class="facts">
-      <div><dt>Workers</dt><dd>2 today</dd></div>
-      <div><dt>Runtime</dt><dd>k3s v1.36.5</dd></div>
-      <div><dt>Source</dt><dd>MIT</dd></div>
-      <div><dt>Access</dt><dd>Open</dd></div>
-    </dl>
-  </section>
-
-  <section class="band" aria-labelledby="what">
-    <h2 id="what">What you are joining</h2>
-    <p class="prose">
-      Kituwa runs a small Kubernetes cluster on hardware it owns. A control plane
-      schedules the work; worker nodes run the containers. Right now the cluster
-      is a server in a room plus the volunteer machines that have joined, and
-      every spare machine replaces a cloud bill with somebody's unused capacity.
-    </p>
-    <div class="grid three">
-      <article class="card">
-        <p class="card-label">Control plane</p>
-        <h3>kituwa-cloud-1</h3>
-        <p>Schedules workloads, serves the published sites, holds cluster state.
-           Hosted, always on, not accepting volunteers.</p>
-      </article>
-      <article class="card">
-        <p class="card-label">Worker</p>
-        <h3>trinity</h3>
-        <p>Runs the builds, scrapes, renders and batch jobs. This is the kind of
-           machine a volunteer adds: ordinary hardware, doing real work.</p>
-      </article>
-      <article class="card accent">
-        <p class="card-label">Open slot</p>
-        <h3>your machine</h3>
-        <p>A worker takes container workloads from the cluster and nothing else.
-           No shell for anyone, no access to your files.</p>
-      </article>
+  <section class="hero wrap">
+    <p class="eyebrow">Kituwa cluster</p>
+    <h1>Do you appreciate Kituwa and want to contribute?</h1>
+    <p class="lede">Kituwa runs a small cluster of its own machines. If you have a spare machine, you can donate its idle compute to the cluster — replacing a cloud bill with capacity that would otherwise sit unused.</p>
+    <div class="hero-row">
+      <a class="btn primary" href="#install">Contribute a machine</a>
     </div>
   </section>
 
-  <section class="band" id="install" aria-labelledby="install-h">
-    <h2 id="install-h">Install</h2>
-    <p class="prose">
-      Nothing to sign up for and no code to paste. The command asks the cluster
-      for a one-use join key, installs the worker and leaves it running. The key
-      is scoped to a worker: it cannot read cluster secrets or reach your network.
-    </p>
-
-    <div class="os-grid">
-      <article class="os-card">
-        <h3>Linux</h3>
-        <p class="note">Open <strong>Terminal</strong> (usually <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>), paste the line, press Enter.</p>
-        <pre><code id="cmd-linux">curl -fsSL https://k3s.kituwa.com/linux -o kituwa-join.sh &amp;&amp; bash kituwa-join.sh</code></pre>
-        <button class="btn small" type="button" data-copy="cmd-linux">Copy the command</button>
-      </article>
-      <article class="os-card">
-        <h3>macOS</h3>
-        <p class="note">Open <strong>Terminal</strong> (⌘+Space, type “Terminal”), paste the line, press Enter.</p>
-        <pre><code id="cmd-mac">curl -fsSL https://k3s.kituwa.com/mac -o kituwa-join.command &amp;&amp; bash kituwa-join.command</code></pre>
-        <button class="btn small" type="button" data-copy="cmd-mac">Copy the command</button>
-      </article>
-      <article class="os-card">
-        <h3>Windows</h3>
-        <p class="note">Open <strong>PowerShell as administrator</strong> (right-click Start), paste, press Enter.</p>
-        <pre><code id="cmd-win">irm https://k3s.kituwa.com/windows -OutFile "$env:TEMP\kituwa-join.cmd"; &amp; "$env:TEMP\kituwa-join.cmd"</code></pre>
-        <button class="btn small" type="button" data-copy="cmd-win">Copy the command</button>
-      </article>
-    </div>
-    <div class="callout">
-      <p><strong>Read it before you run it.</strong> Both scripts are plain shell
-      and PowerShell, with no bundled binaries. Read them first:
-      <code>curl -fsSL https://k3s.kituwa.com/install.sh | less</code>.</p>
-    </div>
-
-    <p class="note">Leaving is one command:
-      <code>curl -fsSL https://k3s.kituwa.com/install.sh | sudo bash -s -- --uninstall --remove-tailscale</code>
-    </p>
-  </section>
-
-  <section class="band" id="how" aria-labelledby="how-h">
-    <h2 id="how-h">What the installer actually does</h2>
-    <ol class="steps">
-      <li><h3>Checks the machine</h3><p>Linux with systemd, supported architecture,
-        at least 2 GB of RAM and 8 GB free on <code>/var</code>. It refuses rather
-        than half-installs.</p></li>
-      <li><h3>Joins the tailnet</h3><p>Installs Tailscale from its official script
-        and joins with the one-use key the launcher obtains, tagged <code>tag:k3s</code>.
-        That is the only network path the cluster uses.</p></li>
-      <li><h3>Writes two small files in <code>/etc/kituwa</code></h3><p><code>/etc/kituwa/k3s.yaml</code>
-        and a <code>0600</code> token file. Nothing in your home directory.</p></li>
-      <li><h3>Runs the official k3s installer</h3><p>Agent mode only, version pinned
-        to the cluster, binary checked against its published sha256.</p></li>
-      <li><h3>Waits for the node</h3><p>Confirms <code>k3s-agent</code> is active and
-        reports the node name. If it fails, it prints the log and stops.</p></li>
-    </ol>
-    <p class="prose">The node is then a normal Kubernetes worker: the scheduler
-      places pods on it, and it runs them in containers until you remove it.</p>
-  </section>
-
-  <section class="band" aria-labelledby="req">
-    <h2 id="req">Requirements</h2>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Item</th><th>Minimum</th><th>Comfortable</th></tr></thead>
-        <tbody>
-          <tr><td>CPU</td><td>2 cores</td><td>8 cores</td></tr>
-          <tr><td>Memory</td><td>2 GB</td><td>16 GB</td></tr>
-          <tr><td>Disk free</td><td>8 GB</td><td>50 GB</td></tr>
-          <tr><td>Network</td><td>Any connection that can reach the tailnet</td><td>Wired or stable Wi-Fi</td></tr>
-          <tr><td>Uptime</td><td>Only while it is on — the node drains when it leaves</td><td>Left running</td></tr>
-          <tr><td>OS</td><td>Linux with systemd, macOS 13+, Windows 10/11 with WSL2</td><td>—</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="note">A laptop that sleeps is fine: the node leaves the scheduler
-      while it is asleep and rejoins on wake.</p>
-  </section>
-
-  <section class="band" aria-labelledby="wont">
-    <h2 id="wont">What it will not do</h2>
-    <div class="grid two">
-      <ul class="checks">
-        <li><strong>No access to your files.</strong> The node runs containers with
-          their own filesystems. Your home directory is not mounted.</li>
-        <li><strong>No shell for anyone.</strong> Cluster access is limited to the
-          control plane; a worker does not hand out logins.</li>
-        <li><strong>No mining, no scans, no proxies.</strong> This does not join a
-          mining pool, probe networks or relay traffic.</li>
-      </ul>
-      <ul class="checks">
-        <li><strong>No crypto keys, no wallets, no card data.</strong> None of that
-          runs on worker nodes.</li>
-        <li><strong>No lock-in.</strong> One uninstall command removes the agent,
-          its config and, if you ask, the tailnet login.</li>
-        <li><strong>No hidden binaries.</strong> Everything is a readable script
-          from a public MIT repository.</li>
-      </ul>
+  <section class="band egg">
+    <div class="wrap">
+      <p class="eyebrow">Thank you</p>
+      <h2>We can't legally pay you for donating compute.</h2>
+      <p class="sub">We are grateful for the support, and we promise to pay it forward. For now, contributors can earn <strong>eggs</strong>, the <strong>PFP icons</strong> and <strong>animated pets</strong> of Kituwa.</p>
+      <p class="sub small">1 egg ≈ one fully dedicated 16-core PC like trinity for a day. A 2-thread laptop earns about 0.125 eggs a day at full load.</p>
+      <p class="eggcta">
+        <a class="btn primary" href="https://pets.kituwa.com/" rel="noopener">Meet PixelPets</a>
+      </p>
     </div>
   </section>
 
-  <section class="band" aria-labelledby="jobs">
-    <h2 id="jobs">What your machine actually does</h2>
-    <p class="prose">Not a marketing spinner. These are the real jobs the cluster hands
-      to a worker, in containers, one at a time, and only while the machine is idle.</p>
-    <div class="grid three">
-      <article class="card">
-        <p class="card-label">Search work</p>
-        <h3>Runs searchall.shop searches</h3>
-        <p>Fires real product searches across stores, reads the results and refreshes the
-           price index. Thousands of lookups, none of them yours.</p>
-      </article>
-      <article class="card">
-        <p class="card-label">Watching</p>
-        <h3>Checks the shops</h3>
-        <p>Watches listings and stock, spots price drops and broken pages, and reports what
-           changed — the boring vigilance nobody wants to do by hand.</p>
-      </article>
-      <article class="card">
-        <p class="card-label">Images</p>
-        <h3>Renders the artwork</h3>
-        <p>Builds product renders, thumbnails and social cards: the CPU-heavy part of
-           turning a catalogue into something you can look at.</p>
-      </article>
-      <article class="card">
-        <p class="card-label">Video</p>
-        <h3>Encodes the clips</h3>
-        <p>Transcodes and packages short video, the one job that really earns its keep —
-           a minute of encoding is a minute your machine was idle anyway.</p>
-      </article>
-      <article class="card">
-        <p class="card-label">Indexing</p>
-        <h3>Keeps the archive current</h3>
-        <p>Re-crawls pages, rebuilds search indexes and refreshes sitemaps so the public
-           sites stay accurate.</p>
-      </article>
-      <article class="card">
-        <p class="card-label">Housekeeping</p>
-        <h3>Runs the checks</h3>
-        <p>Health checks, backups of small databases, log rotation and the nightly jobs that
-           keep the whole estate honest.</p>
-      </article>
+  <section class="band" id="install">
+    <div class="wrap">
+      <h2>Contribute a machine</h2>
+      <p class="prose">Nothing to sign up for. Copy one line; the launcher asks the cluster for a one-use join key and installs the worker. The key is scoped to a worker: it cannot read cluster secrets or reach your network.</p>
+      <div class="os-grid">
+        <article class="os-card">
+          <h3>Linux</h3>
+          <p class="note">Open Terminal, paste the line, press Enter.</p>
+          <pre><code id="cmd-linux">curl -fsSL https://k3s.kituwa.com/linux -o kituwa-join.sh &amp;&amp; bash kituwa-join.sh</code></pre>
+          <button class="btn small" type="button" data-copy="cmd-linux">Copy</button>
+        </article>
+        <article class="os-card">
+          <h3>macOS</h3>
+          <p class="note">Open Terminal, paste the line, press Enter.</p>
+          <pre><code id="cmd-mac">curl -fsSL https://k3s.kituwa.com/mac -o kituwa-join.command &amp;&amp; bash kituwa-join.command</code></pre>
+          <button class="btn small" type="button" data-copy="cmd-mac">Copy</button>
+        </article>
+        <article class="os-card">
+          <h3>Windows</h3>
+          <p class="note">Open PowerShell as administrator, paste, press Enter.</p>
+          <pre><code id="cmd-win">Invoke-WebRequest -UseBasicParsing -ErrorAction Stop https://k3s.kituwa.com/windows -OutFile "$env:TEMP\kituwa-join.cmd"; &amp; "$env:TEMP\kituwa-join.cmd"</code></pre>
+          <button class="btn small" type="button" data-copy="cmd-win">Copy</button>
+        </article>
+      </div>
+      <p class="note">To leave, run the same downloaded launcher with <code>--uninstall</code>.</p>
     </div>
-    <p class="note">Every one of these runs in a container with its own filesystem. None of
-      them can read your documents, see your browser, or touch your network.</p>
-  </section>
-
-  <section class="band" id="storage" aria-labelledby="storage-h">
-    <h2 id="storage-h">Share your disk (pilot)</h2>
-    <p class="prose">A worker's spare disk can hold cluster data as well as run
-      containers. We are building a small replicated pool for low-priority data —
-      build caches, render intermediates, logs and backups — with a strict rule:
-      durable data is only accepted when three healthy storage machines hold a
-      copy. One copy is scratch and can disappear.</p>
-    <div class="grid three">
-      <article class="card">
-        <p class="card-label">Encrypted</p>
-        <h3>Opaque to the machine</h3>
-        <p>Storage machines hold encrypted blobs in a dedicated folder. They never
-          see your documents, your browser or the contents of the data.</p>
-      </article>
-      <article class="card">
-        <p class="card-label">Redundant</p>
-        <h3>Three copies or no deal</h3>
-        <p>Durable writes require three healthy replicas. If one machine leaves,
-          the controller repairs the missing copy before accepting more.</p>
-      </article>
-      <article class="card">
-        <p class="card-label">Reversible</p>
-        <h3>Pause it whenever</h3>
-        <p>A quota you choose, a folder you can remove, and an off switch. Storage
-          points are additional to compute points; the pilot rate is published
-          when the pool opens.</p>
-      </article>
-    </div>
-    <p class="note">This is a pilot, not a live drive yet: the cluster needs three
-      healthy storage machines before durable data is accepted. Register interest
-      in the <a href="/join/">join form</a> and mention storage.</p>
-  </section>
-
-  <section class="band" id="tiers" aria-labelledby="tiers-h">
-    <h2 id="tiers-h">Contributor tiers</h2>
-    <p class="prose">
-      Tiers describe the machine you bring, not a payment plan. Every 384
-      CPU-hours of measured work credits one point — worth $1 of Kituwa credit —
-      to a linked account. A fully busy 16-thread desktop caps at about $1/day;
-      a 2-thread laptop at about $0.125/day. Points can be redeemed
-      for <a href="/earn/">Kituwa Premium</a>, the member area and a subscription
-      token for our sites. They are not money, not a token and not an investment,
-      and there is no cash payout.
-    </p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Tier</th><th>Machine</th><th>What it is good for</th></tr></thead>
-        <tbody>
-          <tr><td><span class="pill">Node</span></td><td>2–4 cores, 4–8 GB RAM</td><td>Small services, scheduled jobs, builds</td></tr>
-          <tr><td><span class="pill">Workhorse</span></td><td>8–12 cores, 16–32 GB RAM</td><td>Renders, video, scraping at scale</td></tr>
-          <tr><td><span class="pill">Cluster</span></td><td>16+ cores, 32 GB+ RAM, GPU optional</td><td>Batch pipelines and model work</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="note">A tier changes nothing about how the cluster treats the node:
-      workloads are scheduled by capacity and labels, never by tier name.</p>
-  </section>
-
-  <section class="band" id="get-code" aria-labelledby="code-h">
-    <h2 id="code-h">Join in one command</h2>
-    <p class="prose">
-      No form and no code to copy. The command asks the cluster for a one-use key
-      and installs the worker in the same run. Every machine gets its own key, its
-      own agent token and its own revocation — a volunteer node is tainted and only
-      runs workloads allowed on volunteer hardware.
-    </p>
-    <p class="prose">
-      If your network blocks the launcher, the optional form can email a code
-      instead. Either way, one machine is one node and leaving is one command.
-    </p>
-    <div class="hero-actions">
-      <a class="btn primary" href="/join/">Join now</a>
-      <a class="btn" href="/points/">See the chart it joins</a>
-    </div>
-  </section>
-
-  <section class="band" id="earn" aria-labelledby="earn-h">
-    <h2 id="earn-h">Earn while the machine is idle</h2>
-    <p class="prose">A linked node earns points for measured work. Create an account,
-      claim the machine with a one-time command, and redeem the points for
-      <a href="/earn/">Kituwa Premium</a> — the member briefing, early access and a
-      subscription token for our sites. No physical goods and no shipping.</p>
-    <div class="hero-actions">
-      <a class="btn primary" href="/earn/">Open Earn</a>
-      <a class="btn" href="/account/signup/">Create an account</a>
-    </div>
-  </section>
-
-  <section class="band" id="trust" aria-labelledby="trust-h">
-    <h2 id="trust-h">Trust, plainly</h2>
-    <div class="grid two">
-      <article class="card">
-        <h3>You can audit everything</h3>
-        <p>The installer, the macOS wrapper, the Windows wrapper and the operator
-           tool that mints codes are all in one public repository. No compiled
-           artifact, no obfuscation, no third-party download besides Tailscale and
-           the official k3s installer.</p>
-        <p><a href="https://github.com/CrystalRockMarket/k3s-join" rel="noopener">github.com/CrystalRockMarket/k3s-join</a></p>
-      </article>
-      <article class="card">
-        <h3>What the join key contains</h3>
-        <p>A server address, a bootstrap token that can only be used to add a
-           worker, and a tailnet auth key scoped to the cluster tag. The launcher
-           gets it in one request; nothing is stored in your browser.</p>
-      </article>
-    </div>
-    <p class="note">A worker is a machine the cluster can schedule pods on. If that
-      ever feels wrong, <code>--uninstall</code> ends it, and the node drains its
-      pods before it goes.</p>
   </section>
 </main>
 
 <footer class="foot">
-  <div>
+  <div class="wrap">
     <p><strong>Kituwa</strong> — small tools, run honestly.</p>
-    <p class="note">This page is served from the cluster it describes.</p>
+    <nav><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav>
   </div>
-  <nav>
-    <a href="https://github.com/CrystalRockMarket/k3s-join" rel="noopener">Source</a>
-    <a href="/earn/">Earn</a>
-    <a href="/privacy/">Privacy</a>
-    <a href="/terms/">Terms</a>
-    <a href="https://services.kituwa.com/quote">Contact</a>
-    <a href="https://metrics.kituwa.com/projects">Projects</a>
-    <a href="/watchdog">Status</a>
-  </nav>
 </footer>
 
-<script src="/app.js" defer></script>
+<script src="/home.js" defer></script>
 </body>
 </html>

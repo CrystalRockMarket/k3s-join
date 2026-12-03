@@ -65,8 +65,8 @@ case "$out" in
   *"Illegal option"*) bad "no raw dash error" ;;
   *) ok "no raw dash error" ;;
 esac
-expect "join.js uses bash for linux" grep -q "install.sh | sudo bash -s" site/join/join.js
-expect "join.js uses bash for macos" grep -q "install-macos.sh | bash -s" site/join/join.js
+expect "join form uses the desktop launchers" grep -q 'bash kituwa-join.sh' site/join/join.js
+expect "Windows join uses the desktop launcher" grep -q 'k3s.kituwa.com/windows' site/join/join.js
 
 head_ "join code parsing"
 TOKEN="K10abcdefghijklmnopqrstuvwxyz0123456789::server:0123456789abcdef"
@@ -119,8 +119,23 @@ expect_fail "mint rejects an unknown flag" bash tools/mint-join-code.sh --name x
 head_ "html"
 if [ -f site/index.html ]; then
   expect "page has a title" grep -q "<title>" site/index.html
-  expect "page links the repository" grep -q "github.com/CrystalRockMarket/k3s-join" site/index.html
-  expect "page installs from the published path" grep -q "https://k3s.kituwa.com/install.sh" site/index.html
+  expect "page has no top nav" bash -c '! grep -q "top-nav" site/index.html'
+  expect "page installs from the published path" grep -q "https://k3s.kituwa.com/linux" site/index.html
+  expect "page shows the contribution message" grep -q "Do you appreciate Kituwa" site/index.html
+  expect "page uses eggs" grep -q "eggs" site/index.html
+  expect "page has the network bar" grep -q "<kituwa-network" site/index.html
+  expect "page loads same-origin styles" grep -q "/home.css" site/index.html
+  expect "page has no inline style" bash -c '! grep -q "<style" site/index.html'
+  expect "page has no inline script" bash -c '! grep -q "<script>" site/index.html'
+  expect "page has an og image" grep -q "og:image" site/index.html
+  expect "nginx retires the old pages" grep -q "return 410" deploy/k3s-kituwa.conf
+  expect "sitemap is one page" bash -c '[ "$(grep -c "<url>" site/sitemap.xml)" = "3" ]'
+  expect "page self-hosts fonts" grep -q "/fonts/inter.woff2" site/home.css
+  expect "page has a dark theme" grep -q "prefers-color-scheme: dark" site/home.css
+  expect "bar is the first body element" bash -c "grep -A1 '<body>' site/index.html | grep -q '<kituwa-network'"
+  expect "terms has no money copy" bash -c '! grep -qiE "premium|\$[0-9]|one point|earn programme|treasures" site/terms/index.html'
+  expect "terms has no old nav" bash -c '! grep -q "top-nav" site/terms/index.html'
+  expect "privacy has no old nav" bash -c '! grep -q "top-nav" site/privacy/index.html'
   expect "join form exists" test -f site/join/index.html
   expect "join form posts to the intake" grep -q "/api/v1/forms/k3s-join" site/join/join.js
   expect "join form has a honeypot" grep -q '_hp' site/join/index.html
@@ -129,12 +144,26 @@ if [ -f site/index.html ]; then
   counts=$(grep -c "res.json().catch" site/join/join.js || true)
   if [ "$counts" = "1" ]; then ok "join.js parses each response once"; else bad "join.js parses each response once (found $counts)"; fi
   expect "join form asks for a name" grep -q 'for="name"' site/join/index.html
-  expect "hero links the join form" grep -q 'href="/join/"' site/index.html
   expect "nginx proxies the intake" grep -q "api/v1/forms/" deploy/k3s-kituwa.conf
+  expect "the mine page exists" test -f site/mine/index.html
+  expect "the mine reads the live ledger" grep -q "/points/live.json" site/mine/mine.js
+  expect "the mine reads treasures" grep -q "/points/treasures.json" site/mine/mine.js
+  expect "the treasure rules exist" test -f site/mine/rules/index.html
+  if grep -qi "TODO\|FIXME\|lorem ipsum" site/mine/index.html site/mine/rules/index.html; then bad "mine has no placeholder text"; else ok "mine has no placeholder text"; fi
   if grep -q "TODO\|FIXME\|lorem ipsum" site/index.html; then bad "no placeholder text"; else ok "no placeholder text"; fi
 else
   bad "site/index.html exists"
 fi
 
+head_ "desktop release"
+expect "released payloads and checksums" python3 desktop-release/test_release.py
+expect "public Linux and Mac launcher integrity and dispatch" python3 desktop-release/test_launchers.py
+expect "saver lease and expiry" python3 desktop-release/test_gate.py
+expect "ten-minute timeout and restoration" python3 desktop-release/test_settings.py
+expect "worker readiness failure and retry behavior" bash tests/worker-readiness.sh
+expect "terminal simulation and ore delivery" node desktop-release/test-mine.cjs
+if command -v pwsh >/dev/null; then
+  expect "Windows desktop installer parses" pwsh -NoProfile -Command     '$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile("desktop-release/desktop/windows/setup.ps1",[ref]$null,[ref]$e); if($e){exit 1}'
+fi
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 exit "$FAIL"

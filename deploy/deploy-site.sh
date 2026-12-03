@@ -6,6 +6,11 @@
 
 set -euo pipefail
 
+# A restrictive umask on the worker used to leak into the staged tree and the
+# tar stream, leaving /var/www/k3s.kituwa.com mode 0700 — which nginx answers
+# with 403 for the whole site. Staging is always world-readable.
+umask 022
+
 HOST="${KITUWA_HOST:-kituwa-cloud-1}"
 ROOT="/var/www/k3s.kituwa.com"
 DOMAIN="k3s.kituwa.com"
@@ -27,13 +32,19 @@ trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/root"
 cp -a site/. "$STAGE/root/"
 cp install.sh install-macos.sh install.ps1 "$STAGE/root/"
-cp install.sh "$STAGE/root/install-1.9.0.sh"
-cp install-macos.sh "$STAGE/root/install-macos-1.9.0.sh"
 chmod 0644 "$STAGE"/root/install*.sh "$STAGE"/root/install.ps1
+# Directories and plain files must stay world-readable whatever umask built the
+# source tree; nginx reads as www-data and a 0700 subdirectory is a 403 page.
+find "$STAGE/root" -type d -exec chmod 0755 {} +
+find "$STAGE/root" -type f -exec chmod 0644 {} +
+chmod 0755 "$STAGE/root/install.sh" "$STAGE/root/install-macos.sh" \
+           "$STAGE/root/claim.sh" "$STAGE/root/dl/"*.sh "$STAGE/root/dl/"*.command \
+           "$STAGE/root/cli/run.sh" "$STAGE/root/cli/cluster.mjs"
 
 say "uploading to $HOST:$ROOT"
-ssh -o BatchMode=yes -o ConnectTimeout=15 "$HOST" "sudo -n mkdir -p $ROOT && sudo -n chown \$(id -u):\$(id -g) $ROOT"
-tar -C "$STAGE/root" -czf - . | ssh -o BatchMode=yes "$HOST" "tar -C $ROOT -xzf -"
+ssh -o BatchMode=yes -o ConnectTimeout=15 "$HOST" "sudo -n mkdir -p $ROOT && sudo -n chown \$(id -u):\$(id -g) $ROOT && sudo -n chmod 0755 $ROOT"
+tar -C "$STAGE/root" -czf - moonwell-release | ssh -o BatchMode=yes "$HOST" "tar -C $ROOT -xzf -"
+tar -C "$STAGE/root" --exclude=./moonwell-release -czf - . | ssh -o BatchMode=yes "$HOST" "tar -C $ROOT -xzf -"
 ssh -o BatchMode=yes "$HOST" "sudo -n rm -rf $ROOT/docs"
 ok "files copied"
 
@@ -75,10 +86,15 @@ ok "nginx reloaded"
 
 say "verify"
 sleep 2
-for path in / /styles.css /app.js /install.sh /install-macos.sh /install.ps1 /join/ /join/join.js /points/ /points/points.js /cluster/ /cluster/cluster.js /verify/ /verify/verify.js /watchdog/ /api/ /api/docs/ /mcp/ /.well-known/mcp.json /robots.txt; do
+for path in / /linux /mac /windows /styles.css /app.js /install.sh /install-macos.sh /install.ps1 /points/live.json /.well-known/mcp.json /robots.txt /terms/ /privacy/; do
   code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "https://$DOMAIN$path" || true)"
   printf '  %-18s %s\n' "$path" "$code"
   [ "$code" = "200" ] || die "$path returned $code"
+done
+for path in /api/ /api/docs/ /api/index.html /mcp/ /mcp/index.html /points/ /cluster/ /join/ /verify/ /mine/ /earn/ /watchdog/; do
+  code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "https://$DOMAIN$path" || true)"
+  printf '  %-18s %s (retired)\n' "$path" "$code"
+  [ "$code" = "410" ] || die "$path returned $code, expected 410"
 done
 curl -fsS --max-time 15 "https://$DOMAIN/install.sh" | head -1
 ok "live"
